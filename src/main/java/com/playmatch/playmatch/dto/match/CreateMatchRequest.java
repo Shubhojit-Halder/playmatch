@@ -18,7 +18,10 @@ public record CreateMatchRequest(
     
     @NotNull(message = "Maximum players is mandatory")
     @Min(value = 1, message = "Maximum players must be at least 1")
-    int maxPlayers
+    int maxPlayers,
+
+    Double latitude,
+    Double longitude
 ) {
     
 }

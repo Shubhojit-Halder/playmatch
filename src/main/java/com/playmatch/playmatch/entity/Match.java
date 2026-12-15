@@ -6,6 +6,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import com.playmatch.playmatch.enums.SportType;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -20,6 +21,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.locationtech.jts.geom.Point;
 
 @Entity
 @Table(name = "matches")
@@ -57,4 +59,7 @@ public class Match {
 
     @Version
     private Long version;
+
+    @Column(columnDefinition = "geometry(Point,4326)")
+    private Point location;
 }

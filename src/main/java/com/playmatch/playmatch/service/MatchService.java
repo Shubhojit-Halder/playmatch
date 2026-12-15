@@ -1,7 +1,14 @@
 package com.playmatch.playmatch.service;
-import java.util.List;
 import java.time.LocalDateTime;
+import java.util.List;
 
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.Point;
+import org.locationtech.jts.geom.PrecisionModel;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.CachePut;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -14,16 +21,11 @@ import com.playmatch.playmatch.entity.User;
 import com.playmatch.playmatch.enums.SportType;
 import com.playmatch.playmatch.exception.MatchNotFoundException;
 import com.playmatch.playmatch.exception.UnauthorizedException;
-import com.playmatch.playmatch.exception.UserNotFoundException;
 import com.playmatch.playmatch.repository.MatchRepository;
 import com.playmatch.playmatch.repository.UserRepository;
 import com.playmatch.playmatch.security.CustomUserDetails;
 import com.playmatch.playmatch.specification.MatchSpecification;
 import com.playmatch.playmatch.util.MatchResponseMapper;
-
-import org.springframework.cache.annotation.CachePut;
-import org.springframework.cache.annotation.Cacheable;
-import org.springframework.cache.annotation.CacheEvict;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,6 +36,8 @@ import lombok.extern.slf4j.Slf4j;
 public class MatchService {
     private final MatchRepository matchRepository;
     private final UserRepository userRepository;
+    private static final GeometryFactory GEOMETRY_FACTORY =
+        new GeometryFactory(new PrecisionModel(), 4326);
 
     @Cacheable(value = "matches", key = "#id")
     public MatchResponse findMatchById(String id) {
@@ -70,20 +74,22 @@ public class MatchService {
         matchEntity.setMatchTime(request.matchTime());
         matchEntity.setMaxPlayers(request.maxPlayers());
         matchEntity.setCreatedBy(currentUser);
+        matchEntity.setLocation(createPoint(request.latitude(), request.longitude()));
         Match savedMatch = matchRepository.save(matchEntity);
 
         log.info("Match created with ID: {}", savedMatch.getId());
         return new MatchResponseMapper().toMatchResponse(savedMatch);
     }
 
-    public List<MatchResponse> getAllMatches(SportType sport, String title, LocalDateTime from,LocalDateTime to) {
+    public List<MatchResponse> getAllMatches(SportType sport, String title, LocalDateTime from,LocalDateTime to, Double latitude, Double longitude, Double radiusMeters) {
         log.info("Fetching all matches");
         Specification<Match> specification =
         MatchSpecification.hasSport(sport)
         .and(MatchSpecification.titleContains(title))
         .and(MatchSpecification.matchTimeAfter(from))
         .and(MatchSpecification.matchTimeBefore(to))
-        .and(MatchSpecification.availablePlayersGreaterThanZero());
+        .and(MatchSpecification.availablePlayersGreaterThanZero())
+        .and(MatchSpecification.withinRadius(latitude, longitude, radiusMeters));
         
 
         List<MatchResponse>allMatches= matchRepository.findAll(specification).stream()
@@ -131,6 +137,15 @@ public class MatchService {
         }
         matchRepository.deleteById(id);
         log.info("Match with ID {} deleted successfully", id);
+    }
+
+    private Point createPoint(Double latitude, Double longitude){
+        if(latitude==null || longitude==null){
+            return null;
+        }
+        Point point = GEOMETRY_FACTORY.createPoint(new Coordinate(longitude, latitude));
+        point.setSRID(4326); // Set the SRID to 4326 for WGS 84 coordinate system
+        return point;
     }
 
 }

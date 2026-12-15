@@ -3,6 +3,7 @@ package com.playmatch.playmatch.specification;
 import java.time.LocalDateTime;
 
 import org.springframework.data.jpa.domain.Specification;
+import jakarta.persistence.criteria.Expression;
 
 import com.playmatch.playmatch.entity.Match;
 import com.playmatch.playmatch.enums.SportType;
@@ -67,5 +68,58 @@ public class MatchSpecification {
             );
         };
     }
+
+    public static Specification<Match> withinRadius(
+        Double latitude,
+        Double longitude,
+        Double radiusMeters) {
+
+    return (root, query, cb) -> {
+
+        if (latitude == null ||
+            longitude == null ||
+            radiusMeters == null) {
+            return null;
+        }
+
+        Expression<?> searchPoint =
+                cb.function(
+                    "ST_SetSRID",
+                    Object.class,
+                    cb.function(
+                        "ST_MakePoint",
+                        Object.class,
+                        cb.literal(longitude),
+                        cb.literal(latitude)
+                    ),
+                    cb.literal(4326)
+                );
+
+        Expression<?> matchGeography =
+                cb.function(
+                    "geography",
+                    Object.class,
+                    root.get("location")
+                );
+
+        Expression<?> searchGeography =
+                cb.function(
+                    "geography",
+                    Object.class,
+                    searchPoint
+                );
+
+        Expression<Boolean> withinRadius =
+                cb.function(
+                    "ST_DWithin",
+                    Boolean.class,
+                    matchGeography,
+                    searchGeography,
+                    cb.literal(radiusMeters)
+                );
+
+        return cb.isTrue(withinRadius);
+    };
+}
 
 }

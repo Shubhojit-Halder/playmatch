@@ -42,10 +42,10 @@ public class MatchController {
     }
 
     @GetMapping
-    public List<MatchResponse> getAllMatches(@RequestParam(required = false) SportType sport, @RequestParam(required = false) String title , @RequestParam(required = false) LocalDateTime from, @RequestParam(required = false) LocalDateTime to) {
+    public List<MatchResponse> getAllMatches(@RequestParam(required = false) SportType sport, @RequestParam(required = false) String title , @RequestParam(required = false) LocalDateTime from, @RequestParam(required = false) LocalDateTime to, @RequestParam(required = false) Double latitude, @RequestParam(required = false) Double longitude, @RequestParam(required = false) Double radiusKms) {
         // Implement the logic to retrieve all matches
         log.info("Received request to get all matches from MatchController");
-        return matchService.getAllMatches(sport, title, from, to); // Placeholder return statement
+        return matchService.getAllMatches(sport, title, from, to,latitude, longitude, radiusKms*1000); // Placeholder return statement
     }
     
     @PutMapping("/{id}")
